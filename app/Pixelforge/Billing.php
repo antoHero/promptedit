@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Pixelforge;
 
-use App\Pixeforge\Rates;
+use App\Pixelforge\Rates;
 use InvalidArgumentException;
 
 /**

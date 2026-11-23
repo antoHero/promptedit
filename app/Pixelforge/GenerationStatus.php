@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Pixeforge;
+namespace App\Pixelforge;
 
 enum GenerationStatus: string
 {

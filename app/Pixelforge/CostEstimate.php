@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Pixeforge;
+namespace App\Pixelforge;
 
 /** A price shown before submitting. Provider cost in nanodollars, user charge in picodollars. */
 final class CostEstimate
