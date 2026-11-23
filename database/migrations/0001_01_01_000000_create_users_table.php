@@ -35,6 +35,45 @@ return new class extends Migration
             $table->longText('payload');
             $table->integer('last_activity')->index();
         });
+
+        Schema::create('generations', function (Blueprint $table) {
+            $table->ulid('id')->primary();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->string('provider_id')->nullable()->unique();
+            $table->text('prompt');
+            $table->string('size');
+            $table->string('quality');
+            $table->json('reference_images');
+            $table->string('status')->default('pending')->index();
+            $table->unsignedBigInteger('estimated_min_pico');
+            $table->unsignedBigInteger('estimated_expected_pico');
+            $table->unsignedBigInteger('estimated_max_pico');
+            $table->unsignedBigInteger('provider_cost_nano')->nullable();
+            $table->unsignedBigInteger('charged_pico')->nullable();
+            $table->unsignedInteger('input_text_tokens')->nullable();
+            $table->unsignedInteger('input_image_tokens')->nullable();
+            $table->unsignedInteger('output_tokens')->nullable();
+            $table->unsignedInteger('reasoning_tokens')->nullable();
+            $table->json('rates')->nullable();
+            $table->text('image_url')->nullable();
+            $table->timestamp('image_url_expires_at')->nullable();
+            $table->string('error_code')->nullable();
+            $table->text('error_message')->nullable();
+            $table->timestamp('started_at')->nullable();
+            $table->timestamp('completed_at')->nullable();
+            $table->timestamps();
+            $table->index(['user_id', 'created_at']);
+            $table->index('completed_at');
+        });
+
+        Schema::create('webhook_events', function (Blueprint $table) {
+            $table->id();
+            $table->string('event_id')->unique();
+            $table->string('type');
+            $table->json('payload');
+            $table->timestamp('processed_at')->nullable();
+            $table->timestamps();
+        });
     }
 
     /**
@@ -45,5 +84,7 @@ return new class extends Migration
         Schema::dropIfExists('users');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
+        Schema::dropIfExists('generations');
+        Schema::dropIfExists('webhook_events');
     }
 };
