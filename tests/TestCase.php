@@ -31,6 +31,12 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Tests render the Inertia root view without a built Vite manifest.
+        $this->withoutVite();
+
+        // ...and without asking a Vite dev server to server-side render the page.
+        config(['inertia.ssr.enabled' => false]);
+
         // Any HTTP call that isn't explicitly faked fails the test instead of reaching Pixelforge.
         Http::preventStrayRequests();
     }
