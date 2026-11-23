@@ -110,6 +110,30 @@ final class GenerationUpdater
         ]);
     }
 
+    /**
+     * Fail a generation that never reached Pixelforge (rejected, or retries exhausted).
+     * Does nothing if it has already moved on, e.g. a webhook arrived first.
+     */
+    public function failBeforeSubmission(string $generationId, string $code, string $message): void
+    {
+        DB::transaction(function () use ($generationId, $code, $message): void {
+            $generation = Generation::query()->whereKey($generationId)->lockForUpdate()->first();
+
+            if ($generation === null || $generation->status !== GenerationStatus::Pending) {
+                return;
+            }
+
+            $generation->fill([
+                'status' => GenerationStatus::Failed,
+                'provider_cost_nano' => 0,
+                'charged_pico' => 0,
+                'error_code' => $code,
+                'error_message' => $message,
+                'completed_at' => now(),
+            ])->save();
+        });
+    }
+
     /** @param  array<string, mixed>  $remote */
     private function lockMatching(array $remote): ?Generation
     {
