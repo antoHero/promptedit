@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Pixeforge\GenerationStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class Generation extends Model
     protected function casts(): array
     {
         return [
+            'status' => GenerationStatus::class,
             'reference_images' => 'array',
             'rates' => 'array',
             'image_url_expires_at' => 'datetime',

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'pixelforge' => [
+        'base_url' => env('PIXELFORGE_BASE_URL'),
+        'markup_percent' => env('PIXELFORGE_BASE_MARKUP_PERCENTAGE',25),
+        'key' => env('PIXELFORGE_API_KEY')
+    ]
+
 ];
