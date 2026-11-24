@@ -66,12 +66,12 @@ class SubmitGeneration implements ShouldQueue
     /** Called when the retry deadline passes or an unexpected exception escapes. */
     public function failed(?Throwable $exception): void
     {
-        // Known gap: if the very last attempt was a timeout, Pixelforge may have created the generation
-        // anyway. The polling reconciler should later match such rows by metadata.generation_id.
+        // The last attempt may have reached Pixelforge anyway. If so, the webhook or the reconciler will
+        // reopen this row and it will be billed (see GenerationUpdater::isUnconfirmedLocalFailure).
         app(GenerationUpdater::class)->failBeforeSubmission(
             $this->generationId,
-            'submission_timeout',
-            'We couldn’t reach the image service in time. You were not charged. Please try again.',
+            GenerationUpdater::SUBMISSION_TIMEOUT,
+            'We couldn’t reach the image service in time. Please try again. If the image was created after all, it will appear here and you’ll be charged for it.',
         );
     }
 

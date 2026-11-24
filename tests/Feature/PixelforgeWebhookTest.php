@@ -177,3 +177,32 @@ test('a failure while applying rolls back so the retry is processed', function (
     pfPost(pfEvent('generation.succeeded', pfRemote($generation), 'evt_retry'))->assertNoContent();
     expect($generation->fresh()->charged_pico)->toBe(PF_COST_NANO * 1250);
 });
+
+test('a submission timeout failure is reopened when pixelforge reports the generation after all', function () {
+    $generation = pfGeneration();
+    $generation->update([
+        'status' => GenerationStatus::Failed, 'error_code' => 'submission_timeout',
+        'provider_cost_nano' => 0, 'charged_pico' => 0, 'completed_at' => now(),
+    ]);
+
+    pfPost(pfEvent('generation.succeeded', pfRemote($generation)))->assertNoContent();
+
+    $generation->refresh();
+    expect($generation->status)->toBe(GenerationStatus::Succeeded)
+        ->and($generation->provider_id)->toBe('gen_test_1')
+        ->and($generation->error_code)->toBeNull()
+        ->and($generation->charged_pico)->toBe(PF_COST_NANO * 1250);
+});
+
+test('failures that pixelforge reported, or that were definite rejections, are never reopened', function (array $state) {
+    $generation = pfGeneration();
+    $generation->update(['status' => GenerationStatus::Failed, 'provider_cost_nano' => 0, 'charged_pico' => 0, ...$state]);
+
+    pfPost(pfEvent('generation.succeeded', pfRemote($generation)))->assertNoContent();
+
+    expect($generation->fresh()->status)->toBe(GenerationStatus::Failed)
+        ->and($generation->fresh()->charged_pico)->toBe(0);
+})->with([
+    'rejected by content policy' => [['error_code' => 'content_policy_violation']],
+    'failed on pixelforge' => [['error_code' => 'internal_error', 'provider_id' => 'gen_test_1']],
+]);

@@ -24,6 +24,8 @@ use UnexpectedValueException;
 
 final class GenerationUpdater
 {
+    public const SUBMISSION_TIMEOUT = 'submission_timeout';
+
     public function __construct(private readonly Billing $billing) {}
 
     /**
@@ -39,6 +41,10 @@ final class GenerationUpdater
                 Log::warning('Pixelforge update for an unknown generation', ['id' => $remote['id'] ?? null]);
 
                 return null;
+            }
+
+            if ($this->isUnconfirmedLocalFailure($generation)) {
+                $this->reopen($generation);
             }
 
             $incoming = GenerationStatus::tryFrom((string) ($remote['status'] ?? ''));
@@ -161,5 +167,29 @@ final class GenerationUpdater
     private function time(mixed $value): ?Carbon
     {
         return is_string($value) && $value !== '' ? Carbon::parse($value) : null;
+    }
+
+    /**
+     * "submission_timeout" is the one local failure that was a guess: we gave up retrying, but the last attempt
+     * may have reached Pixelforge anyway. Every other local failure is a definite rejection (nothing was created).
+     */
+    private function isUnconfirmedLocalFailure(Generation $generation): bool
+    {
+        return $generation->status === GenerationStatus::Failed
+            && $generation->error_code === self::SUBMISSION_TIMEOUT
+            && $generation->provider_id === null;
+    }
+
+    /** Pixelforge has now reported a real state, so the guess was wrong: go back and apply what it says. */
+    private function reopen(Generation $generation): void
+    {
+        $generation->fill([
+            'status' => GenerationStatus::Pending,
+            'provider_cost_nano' => null,
+            'charged_pico' => null,
+            'error_code' => null,
+            'error_message' => null,
+            'completed_at' => null,
+        ]);
     }
 }
