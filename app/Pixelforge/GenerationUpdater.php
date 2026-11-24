@@ -166,7 +166,7 @@ final class GenerationUpdater
 
     private function time(mixed $value): ?Carbon
     {
-        return is_string($value) && $value !== '' ? Carbon::parse($value) : null;
+        return is_string($value) && $value !== '' ? Carbon::parse($value)->utc() : null;
     }
 
     /**

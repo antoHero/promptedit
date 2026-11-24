@@ -29,4 +29,9 @@ class PixelforgeClient
             ->acceptJson()
             ->timeout(10);
     }
+
+    public function usage(string $startDate, string $endDate): Response
+    {
+        return $this->http()->get('/usage', ['start_date' => $startDate, 'end_date' => $endDate]);
+    }
 }
