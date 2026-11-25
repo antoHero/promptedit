@@ -40,6 +40,13 @@ return [
         'markup_percent' => env('PIXELFORGE_BASE_MARKUP_PERCENTAGE',25),
         'key' => env('PIXELFORGE_API_KEY'),
         'webhook_secret' => env('PIXELFORGE_WEBHOOK_SECRET')
-    ]
+    ],
+
+    'review_accounts' => [
+        'admin_email' => env('SEED_ADMIN_EMAIL', 'admin@example.com'),
+        'admin_password' => env('SEED_ADMIN_PASSWORD'),
+        'user_email' => env('SEED_USER_EMAIL', 'user@example.com'),
+        'user_password' => env('SEED_USER_PASSWORD'),
+    ],
 
 ];

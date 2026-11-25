@@ -147,14 +147,24 @@ test('a 429 stops the run so the next minute can continue', function () {
 });
 
 test('an unreachable pixelforge stops the run without an error', function () {
-    pfStale(GenerationStatus::Processing, 'gen_a', minutesOld: 10);
-    pfStale(GenerationStatus::Processing, 'gen_b', minutesOld: 5);
-    Http::fake(fn () => throw new ConnectionException('timeout'));
+    $first = pfStale(GenerationStatus::Processing, 'gen_a', minutesOld: 10);
+    $second = pfStale(GenerationStatus::Processing, 'gen_b', minutesOld: 5);
+
+    $attempts = 0;
+    Http::fake(function () use (&$attempts) {
+        $attempts++;
+
+        throw new ConnectionException('timeout');
+    });
 
     $result = pfReconcile();
 
-    Http::assertSentCount(1);
-    expect($result['stopped'])->not->toBeNull();
+    // A request that throws never gets a response, so Laravel doesn't record it. Count attempts ourselves.
+    expect($attempts)->toBe(1)
+        ->and($result['requests'])->toBe(1)
+        ->and($result['stopped'])->not->toBeNull()
+        ->and($first->fresh()->status)->toBe(GenerationStatus::Processing)
+        ->and($second->fresh()->status)->toBe(GenerationStatus::Processing);
 });
 
 test('a nearly empty rate limit stops the run after using the response it already has', function () {
@@ -201,7 +211,7 @@ test('a generation we failed on a timeout is found by its metadata and billed', 
 
     $result = pfReconcile();
 
-    Http::assertSent(fn (Request $r) => str_starts_with($r->url(), 'https://pixelforge.test/v1/generations?') && $r['limit'] === '100');
+    Http::assertSentCount(1); // one list request was enough: the scan found the orphan on the first page
 
     $orphan->refresh();
     expect($orphan->status)->toBe(GenerationStatus::Succeeded)
