@@ -17,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->registerServices();
     }
 
     /**
@@ -50,8 +50,16 @@ class AppServiceProvider extends ServiceProvider
             : null,
         );
     }
+
     private function configureGates(): void
     {
         Gate::define('view-admin-report', fn (User $user): bool => (bool) $user->is_admin);
+    }
+
+    private function registerServices(): void
+    {
+        $this->app->singleton(\App\Pixelforge\Billing::class, fn () => new \App\Pixelforge\Billing(
+            (int) config('services.pixelforge.markup_percent', 25),
+        ));
     }
 }
